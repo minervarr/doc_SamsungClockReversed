@@ -1,0 +1,42 @@
+\documentclass[10pt,a4paper]{article}
+\usepackage[T1]{fontenc}\usepackage[utf8]{inputenc}\usepackage[margin=1.8cm]{geometry}\usepackage{fvextra}
+\title{SamsungClockReversed: report of the split into src\_, doc\_ and test\_}\date{2026-12-25}
+\begin{document}\maketitle
+Historical record, in Spanish, as written that day: what was compared before and after, what passed, what was
+\textbf{not} tested and what was left to decide. Names and paths are those of that date and may have changed since.
+Lines about credentials and personal data were left out.
+\begin{Verbatim}[breaklines,breakanywhere,fontsize=\footnotesize]
+PRUEBA DE DIVISION clockSamsungReversed -> src_ / doc_ / test_ ClockSamsungReversed   (2026-12-25)
+Origen (solo lectura): ~/code/minervarr/clockSamsungReversed, SOLO lo rastreado por git (108 ficheros, 17 MB: analisis y capturas). Destino: ~/pkg_t30/split/minervarr/{src,doc,test}_ClockSamsungReversed, cada uno git init -b main + 1 commit "initial import" (autor nava, sin trailers, sin remoto, sin push). Sin submodulos ni copias.
+
+1. ARBOL Y CONTEOS
+src_ClockSamsungReversed (43)  .gitignore reconstruction/ (app/ fuentes Java, JNI C++, recursos, build.gradle de modulo; build.gradle, settings.gradle, gradle.properties, gradlew(.bat), gradle/wrapper/ con gradle-wrapper.jar, .gitignore, tools/make_icons.py)
+doc_ClockSamsungReversed (66)  README.md(+cabecera SPLIT LAYOUT) .gitignore docs/manual/ (LaTeX, 6 capitulos) analysis/ (REPORT, REPRODUCE, handoff, decompiled/, device/ con evidencias y capturas, manifests/) originalAPK/MANIFEST.md reconstruction/README.md reconstruction/docs/ (capturas)
+test_ClockSamsungReversed (4)  CMakeLists.txt .gitignore tests/check_layout.py tests/gradle_assemble.sh
+Total 113 = 108 + 5 (3 .gitignore: el original tenia 1 raiz + 1 en reconstruction/, ahora 3 en raiz de cada repo; CMakeLists + 2 scripts de test; el README cambia de contenido, no de numero).
+
+2. DECISIONES
+- El original NO tiene pruebas automaticas. Lo digo: NO habia ctest ni tests. Linea base = compilar el proyecto Android (./gradlew --offline assembleDebug, SDK en ~/Android/Sdk, gradle 9.5 de la cache local): OK, genera app-standard-debug.apk y app-samsungclock-debug.apk (en copia de _scratch).
+- Pruebas creadas (test_): csr_layout_smoke (python: fuentes completas, 10 Java, todos los XML bien formados, make_icons.py compila, la evidencia de doc_ esta) y csr_gradle_assemble (copia privada de src_/reconstruction, assembleDebug de los dos sabores; SKIPPED si no hay SDK). Variables de cache: CSR_SRC_DIR, CSR_DOC_DIR, CSR_ANDROID_SDK (defecto $ANDROID_HOME o ~/Android/Sdk), CSR_GRADLE_OFFLINE (OFF por defecto; yo use ON). src_ falta -> FATAL_ERROR claro (probado).
+- src_ mantiene el camino reconstruction/ para no tocar Gradle. tools/make_icons.py (genera los iconos de recursos) -> src_. Su .gitignore: quitadas las lineas que ignoraban gradle.properties y gradle-wrapper.properties (estaban rastreados pese a ignorarse; con "git_wrapper commit" no habrian entrado).
+- LICENSE: el original NO tiene. No se invento.
+- Binarios versionados: solo gradle-wrapper.jar (imprescindible). Las capturas PNG/logs de evidencia van en doc_. Los APK originales (propiedad de Samsung) no estaban rastreados y no entran.
+- analysis/decompiled/*.java (codigo decompilado de Samsung) esta rastreado en el original; se reparte tal cual a doc_ (es evidencia del estudio), no a src_. A CONFIRMAR si debe publicarse.
+- Rutas ~: ninguna en src_ ni test_. En doc_ (historicas, sin tocar): analysis/REPRODUCE.md, analysis/device/restore/evidence/installed-apk-hash.txt, reconstruction/README.md (via texto), docs/manual/latexmkrc linea 16 (clase apa7x).
+
+3. TABLA DE PRUEBAS (Debug)
+prueba                          linea base (original)                    reparto (test_ClockSamsungReversed)
+ctest/tests propios             no existen                               csr_layout_smoke Passed (3/3)
+assembleDebug (2 sabores)       OK (rc 0, 2 APK)                         csr_gradle_assemble Passed (3/3); Skipped si SDK inexistente (probado)
+Manual LaTeX                    latexmk -lualatex rc 0, 14 paginas       doc_: rc 0, 14 paginas
+Diferencias: solo las pruebas nuevas (declaradas). Nota: gradle usa ~/.gradle (cache de usuario) y compila en _scratch; en la 2a/3a corrida se aprovecha la cache (3 s).
+
+4. QUE HABRIA QUE CAMBIAR EN EL ORIGINAL Y CONSUMIDORES
+- La documentacion (README, reconstruction/README, analysis/*.md) enlaza rutas relativas del repo unico; entre doc_ siguen validas, pero las que apuntan a app/ o gradle (src_) ya no. Solo hay cabecera de mapeo en el README.
+- analysis/REPRODUCE.md usa ~/code/minervarr/clockSamsungReversed/originalAPK (APK ignorados, locales).
+
+5. NO CLASIFICADO / A CONFIRMAR
+- Codigo decompilado de Samsung en doc_ (ver arriba). Scratch: _scratch/{orig_ClockSamsungReversed,b_csr*,tex_csr_*,csr_*.lst,csr_base.log}.
+
+\end{Verbatim}
+\end{document}
